@@ -3,29 +3,70 @@ export interface ApiConfig {
 }
 
 export const apiConfig: ApiConfig = {
-  baseUrl: (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api").replace(/\/$/, ""),
+  baseUrl: (import.meta.env.VITE_API_BASE_URL || "http://localhost:8000/api").replace(/\/$/, ""),
 };
 
 const ACCESS_TOKEN_KEY = "campusiq.access-token";
 const REFRESH_TOKEN_KEY = "campusiq.refresh-token";
+const LOCAL_LOGOUT_KEY = "campusiq.logged-out";
+const USER_DATA_STORAGE_KEYS = [
+  "campusiq.demo-user.v1",
+  "campusiq-career-assessment-v1",
+  "campusiq-engineer-evolution-stage",
+  "campusiq.attendance.preferences.v1",
+];
+
+let accessToken: string | null = null;
+let legacyRefreshToken: string | null = null;
+let legacyTokensLoaded = false;
+
+function loadLegacyTokens() {
+  if (legacyTokensLoaded) return;
+  accessToken = localStorage.getItem(ACCESS_TOKEN_KEY);
+  legacyRefreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem(ACCESS_TOKEN_KEY);
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  legacyTokensLoaded = true;
+}
 
 export function getAccessToken() {
-  return localStorage.getItem(ACCESS_TOKEN_KEY);
+  loadLegacyTokens();
+  return accessToken;
 }
 
-export function getRefreshToken() {
-  return localStorage.getItem(REFRESH_TOKEN_KEY);
+export function setAccessToken(token: string) {
+  loadLegacyTokens();
+  accessToken = token;
 }
 
-export function setTokens(accessToken: string, refreshToken: string) {
-  localStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
-  localStorage.setItem(REFRESH_TOKEN_KEY, refreshToken);
+export function takeLegacyRefreshToken() {
+  loadLegacyTokens();
+  const token = legacyRefreshToken;
+  legacyRefreshToken = null;
+  return token;
 }
 
 export function clearTokens() {
+  accessToken = null;
+  legacyRefreshToken = null;
+  legacyTokensLoaded = true;
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
-  localStorage.removeItem("campusiq.demo-user.v1");
+  for (const key of USER_DATA_STORAGE_KEYS) {
+    localStorage.removeItem(key);
+  }
+}
+
+export function hasLocalLogout() {
+  return localStorage.getItem(LOCAL_LOGOUT_KEY) === "true";
+}
+
+export function markLocalLogout() {
+  localStorage.setItem(LOCAL_LOGOUT_KEY, "true");
+}
+
+export function clearLocalLogout() {
+  localStorage.removeItem(LOCAL_LOGOUT_KEY);
 }
 
 export class ApiReadyService {
@@ -38,6 +79,7 @@ export class ApiReadyService {
     const accessToken = getAccessToken();
     const response = await fetch(`${this.baseUrl}${path}`, {
       ...init,
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
@@ -46,20 +88,24 @@ export class ApiReadyService {
     });
 
     if (response.status === 401) {
-      const refreshToken = getRefreshToken();
-      if (refreshToken) {
+      const allowsRefresh = !["/v1/auth/login", "/v1/auth/register"].includes(path);
+      if (allowsRefresh) {
         try {
+          const legacyRefreshToken = takeLegacyRefreshToken();
           const refreshResponse = await fetch(`${this.baseUrl}/v1/auth/refresh`, {
             method: "POST",
+            credentials: "include",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ refresh_token: refreshToken }),
+            ...(legacyRefreshToken
+              ? { body: JSON.stringify({ refresh_token: legacyRefreshToken }) }
+              : {}),
           });
           if (refreshResponse.ok) {
             const tokens = await refreshResponse.json() as {
               access_token: string;
               refresh_token: string;
             };
-            setTokens(tokens.access_token, tokens.refresh_token);
+            setAccessToken(tokens.access_token);
             return this.request<T>(path, init);
           }
         } catch {
@@ -89,6 +135,7 @@ export class ApiReadyService {
     const accessToken = getAccessToken();
     const response = await fetch(`${this.baseUrl}${path}`, {
       method: "POST",
+      credentials: "include",
       headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
       body: form,
     });

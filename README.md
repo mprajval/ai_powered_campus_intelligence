@@ -1,13 +1,13 @@
 # CampusIQ
 
 CampusIQ is an AI-powered campus intelligence platform built with React,
-TypeScript, FastAPI and PostgreSQL.
+TypeScript, FastAPI, SQLAlchemy and SQLite for local development (PostgreSQL is
+also supported).
 
 ## Prerequisites
 
 - Node.js and npm
 - Python 3.11 or newer
-- PostgreSQL 16 or Docker with Docker Compose
 
 ## Frontend
 
@@ -46,7 +46,17 @@ pip install -r requirements.txt
 copy .env.example .env
 ```
 
-Configure `DATABASE_URL`, `JWT_SECRET_KEY`, CORS origins and bootstrap variables in `.env`. Never commit `.env`.
+The default `DATABASE_URL` uses a local SQLite file at
+`backend/campusiq.db`; no external database server is required. Configure
+`DATABASE_URL`, `JWT_SECRET_KEY`, CORS origins and bootstrap variables in
+`.env`. Never commit `.env`.
+
+Create or update the SQLite schema through Alembic:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m alembic upgrade head
+```
 
 Start the API:
 
@@ -73,9 +83,37 @@ Interactive API documentation:
 http://localhost:8000/docs
 ```
 
-## PostgreSQL setup
+## Demo dataset import
 
-If Docker is available:
+The backend defaults to SQLite at `backend/campusiq.db`. From the backend
+directory, create the database and all tables with the existing Alembic
+migrations:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m alembic upgrade head
+```
+
+Import the supplied fictional CSV dataset:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.import_demo_dataset `
+  --dataset "C:\Users\prajval\Downloads\CampusIQ_Demo_Student_Faculty_Dataset"
+```
+
+The importer accepts only a SQLite database named `campusiq.db`, marks
+imported entities with `is_demo`, skips conflicting existing records, and can
+be rerun without creating duplicates. It creates DEMO enrollments, academic
+marks, 30 days of attendance, and suppressed shortage alerts. No email is sent;
+reserved `@example.com` recipients are always routed to a configured test
+inbox or suppressed. Imported accounts receive random, undisclosed passwords
+because the dataset does not provide credentials.
+
+## Optional PostgreSQL setup
+
+The app remains portable: set `DATABASE_URL` in `backend/.env` to a
+PostgreSQL SQLAlchemy URL when an instance is available. If Docker is
+available:
 
 ```powershell
 docker compose up -d postgres
@@ -137,7 +175,10 @@ POST /api/v1/auth/logout
 GET  /api/v1/auth/me
 ```
 
-Access tokens are JWT bearer tokens. Refresh tokens are stored as SHA-256 hashes and revoked on refresh or logout.
+The browser keeps short-lived access tokens in memory and refresh tokens in an
+HttpOnly cookie; the backend stores only a SHA-256 hash of each refresh token.
+Logout revokes the refresh token and clears the cookie. Set
+`AUTH_REFRESH_COOKIE_SECURE=true` when serving the API over HTTPS.
 
 Public registration permits STUDENT and FACULTY but rejects ADMIN.
 
@@ -159,10 +200,22 @@ POST /api/v1/academics/records
 PUT  /api/v1/academics/records/{id}
 
 GET  /api/v1/attendance/me
+GET  /api/v1/attendance/me/history
+GET  /api/v1/attendance/me/summary
 GET  /api/v1/attendance/class/{class_id}
+GET  /api/v1/attendance/class/{class_id}/summary
+GET  /api/v1/attendance/class/{class_id}/sessions
+GET  /api/v1/attendance/class/{class_id}/emails
+GET  /api/v1/attendance/alerts/me
 POST /api/v1/attendance/sessions
 POST /api/v1/attendance/sessions/{session_id}/records
+PUT  /api/v1/attendance/sessions/{session_id}/records
+POST /api/v1/attendance/class/{class_id}/emails
+GET  /api/v1/attendance/emails/me
 GET  /api/v1/attendance/reports
+
+GET /api/v1/students/me/parent-contact
+PUT /api/v1/students/me/parent-contact
 
 GET    /api/v1/documents
 POST   /api/v1/documents/upload
@@ -175,6 +228,13 @@ POST   /api/v1/admin/users
 PUT    /api/v1/admin/users/{id}
 DELETE /api/v1/admin/users/{id}
 GET    /api/v1/admin/reports
+GET    /api/v1/admin/attendance-alerts
+GET    /api/v1/admin/attendance-alerts/config
+PUT    /api/v1/admin/attendance-alerts/config
+GET    /api/v1/admin/attendance-summary
+GET    /api/v1/admin/attendance-emails
+GET    /api/v1/admin/students/{user_id}/parent-contact
+PUT    /api/v1/admin/students/{user_id}/parent-contact
 
 POST /api/v1/career/assessments
 GET  /api/v1/career/assessments/me
@@ -185,7 +245,98 @@ POST /api/v1/announcements
 GET  /api/v1/notifications
 ```
 
+### Attendance tracking and email notifications
+
+Apply the current database migrations before running the API:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m alembic upgrade head
+```
+
+Attendance summaries are calculated server-side from recorded sessions. Admins
+can set a global required percentage and optional per-subject overrides.
+Students can manage their own guardian contact; administrators can manage any
+student's contact. Only the owning student and administrators can access a
+guardian email, and faculty summaries contain attendance only.
+The admin attendance page at `/admin/attendance` displays alert history and
+lets administrators configure the global threshold and inspect notification
+history. Faculty attendance tools at `/faculty/attendance` use assigned
+class/subject pairs, scope student rosters to enrollments, save or edit dated
+attendance sessions, and show student-level attendance analytics. Student,
+faculty, and admin dashboards visualize data from persisted attendance records.
+Faculty email attempts are saved with intended/delivery recipients, status,
+timestamps, and error details; students can view their own delivery status.
+Faculty can only work with assigned classes, and unauthorized rosters are not
+returned.
+
+Alert checks run after attendance records are saved and periodically through
+APScheduler. Periodic scheduling is disabled by default; enable it on a single
+API process to avoid running duplicate schedulers:
+
+```text
+ATTENDANCE_ALERT_SCHEDULER_ENABLED=true
+ATTENDANCE_ALERT_SCHEDULE_MINUTES=60
+```
+
+Configure SMTP on the backend only. For development, keep live delivery off
+and route every message to an institution-controlled test mailbox:
+
+```text
+ATTENDANCE_ALERT_LIVE_DELIVERY=false
+ATTENDANCE_ALERT_POLICY_CONFIRMED=false
+ATTENDANCE_ALERT_TEST_RECIPIENT=attendance-test@example.org
+SMTP_HOST=smtp.example.org
+SMTP_PORT=587
+SMTP_USERNAME=...
+SMTP_PASSWORD=...
+SMTP_FROM_EMAIL=campusiq@example.org
+SMTP_USE_TLS=true
+```
+
+With live delivery disabled and no test recipient, alerts are recorded as
+`SUPPRESSED`; no email is sent. Live guardian delivery requires both
+`ATTENDANCE_ALERT_LIVE_DELIVERY=true` and
+`ATTENDANCE_ALERT_POLICY_CONFIRMED=true`, after the institution has approved
+the policy and verified guardian recipients. Alert history, delivery attempts, and retry
+timestamps are available to administrators at
+`GET /api/v1/admin/attendance-alerts`. SMTP retries use bounded exponential
+backoff and stop after `ATTENDANCE_ALERT_MAX_ATTEMPTS`.
+
+Faculty-initiated guardian emails have separate safe-by-default settings:
+
+```text
+FACULTY_ATTENDANCE_EMAIL_LIVE_DELIVERY=false
+FACULTY_ATTENDANCE_EMAIL_POLICY_CONFIRMED=false
+FACULTY_ATTENDANCE_EMAIL_TEST_RECIPIENT=attendance-test@example.org
+```
+
+With live delivery disabled, messages are routed to this test inbox when SMTP
+is configured. Reserved `@example.com` demo addresses are never delivered
+directly; without a test inbox or provider, attempts are stored as
+`SUPPRESSED`. To enable live sending, the institution must explicitly confirm
+policy and enable the faculty live-delivery setting. A message is marked
+`SENT` only after the SMTP server accepts the recipient. SMTP credentials
+remain backend-only.
+
 ## Tests
+
+Run the backend tests and frontend type-check/build with:
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest
+cd ..\frontend
+npm run build
+```
+
+Attendance alert tests cover backend threshold calculations, subject shortages,
+contact validation and access control, duplicate prevention, SMTP failure and
+retry, safe test-recipient routing, attendance-write evaluation, and scheduler
+registration. Faculty workflow tests cover roster scoping, idempotent attendance
+sessions, record updates, email validation, provider failure, test routing, and
+admin attendance analytics. Test configuration explicitly disables live
+delivery.
 
 ## Gemini and Sheru Bhai
 

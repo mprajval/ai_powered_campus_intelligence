@@ -24,6 +24,7 @@ export interface BackendUserPayload {
   name: string;
   email: string;
   is_active: boolean;
+  is_demo: boolean;
   roles: Role[];
   created_at: string;
 }
@@ -43,17 +44,21 @@ export class AuthApiService extends ApiReadyService {
     });
   }
 
-  refresh(refreshToken: string) {
+  refresh(refreshToken?: string) {
     return this.request<TokenPayload>("/v1/auth/refresh", {
       method: "POST",
-      body: JSON.stringify({ refresh_token: refreshToken }),
+      ...(refreshToken
+        ? { body: JSON.stringify({ refresh_token: refreshToken }) }
+        : {}),
     });
   }
 
-  logout(refreshToken: string) {
+  logout(refreshToken?: string) {
     return this.request<void>("/v1/auth/logout", {
       method: "POST",
-      body: JSON.stringify({ refresh_token: refreshToken }),
+      ...(refreshToken
+        ? { body: JSON.stringify({ refresh_token: refreshToken }) }
+        : {}),
     });
   }
 

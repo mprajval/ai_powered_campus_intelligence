@@ -23,7 +23,6 @@ export type WorkspaceVariant =
   | "sheru"
   | "faculty-classes"
   | "faculty-students"
-  | "faculty-attendance"
   | "faculty-records"
   | "faculty-profile"
   | "admin-users"
@@ -52,13 +51,12 @@ const configs: Record<WorkspaceVariant, WorkspaceConfig> = {
   sheru: { eyebrow: "CAMPUSIQ AI", title: "Sheru Bhai AI", description: "Ask Sheru about academics, attendance, career growth and CampusIQ.", icon: ShieldCheck, columns: [], rows: [], actions: [] },
   "faculty-classes": { eyebrow: "TEACHING", title: "Assigned Classes", description: "Review scheduled classes and assigned subjects.", icon: CalendarDays, columns: ["Class", "Subject", "Room", "Students"], rows: [["CSE 3A", "Database Management", "Lab 2", "42"], ["CSE 5A", "Artificial Intelligence", "Room 304", "38"], ["CSE 7A", "Project Review", "Seminar Hall", "28"]], actions: ["Open class", "View timetable"] },
   "faculty-students": { eyebrow: "STUDENT LISTS", title: "Students", description: "Browse enrolled students for assigned classes.", icon: Users, columns: ["Student", "USN", "Section", "Status"], rows: [["Aarav Mehta", "1NH23CS001", "CSE 3A", "Active"], ["Diya Sharma", "1NH23CS014", "CSE 3A", "Active"], ["Kabir Patel", "1NH23CS027", "CSE 3A", "Active"]], actions: ["Search students", "Export list"] },
-  "faculty-attendance": { eyebrow: "ATTENDANCE MANAGEMENT", title: "Record Attendance", description: "Demo interface for faculty attendance entry.", icon: ClipboardCheck, columns: ["Student", "USN", "Present", "Remarks"], rows: [["Aarav Mehta", "1NH23CS001", "Present", "—"], ["Diya Sharma", "1NH23CS014", "Present", "—"], ["Kabir Patel", "1NH23CS027", "Absent", "Demo"]], actions: ["Save attendance", "Mark all present"] },
-  "faculty-records": { eyebrow: "ACADEMIC RECORDS", title: "Student Records", description: "Review demo grades and academic records.", icon: FileText, columns: ["Student", "Subject", "Internal", "Status"], rows: [["Aarav Mehta", "DBMS", "24 / 30", "Submitted"], ["Diya Sharma", "DBMS", "27 / 30", "Submitted"], ["Kabir Patel", "DBMS", "21 / 30", "Draft"]], actions: ["Submit records", "Export report"] },
+  "faculty-records": { eyebrow: "ACADEMIC RECORDS", title: "Student Records", description: "Review academic records for assigned subjects.", icon: FileText, columns: ["Student", "Subject", "Record Type", "Status"], rows: [], actions: ["Export report"] },
   "faculty-profile": { eyebrow: "FACULTY PROFILE", title: "My Profile", description: "Review the profile information used in the faculty workspace.", icon: UserCog, columns: ["Field", "Value"], rows: [["Name", "Dr. Asha Rao"], ["Department", "Computer Science"], ["Designation", "Assistant Professor"], ["Email", "asha.rao@campusiq.demo"]], actions: ["Edit profile"] },
   "admin-users": { eyebrow: "USER MANAGEMENT", title: "All Users", description: "Review accounts and demo role assignments.", icon: UserCog, columns: ["Name", "Email", "Role", "Status"], rows: [["Prajwal", "prajwal.student@campusiq.demo", "Student", "Active"], ["Dr. Asha Rao", "asha.rao@campusiq.demo", "Faculty", "Active"], ["Campus Administrator", "admin@campusiq.demo", "Admin", "Active"]], actions: ["Add user", "Export users"] },
   "admin-students": { eyebrow: "STUDENT MANAGEMENT", title: "Students", description: "Manage institution student records.", icon: Users, columns: ["Student", "USN", "Department", "Status"], rows: [["Aarav Mehta", "1NH23CS001", "CSE", "Active"], ["Diya Sharma", "1NH23CS014", "CSE", "Active"], ["Kabir Patel", "1NH23CS027", "CSE", "Active"]], actions: ["Add student", "Filter department"] },
   "admin-faculty": { eyebrow: "FACULTY MANAGEMENT", title: "Faculty", description: "Manage faculty accounts and assignments.", icon: Users, columns: ["Faculty", "Department", "Classes", "Status"], rows: [["Dr. Asha Rao", "Computer Science", "6", "Active"], ["Prof. Naveen Kumar", "Computer Science", "4", "Active"], ["Dr. Meera Shah", "Computer Science", "5", "Active"]], actions: ["Add faculty", "Manage assignments"] },
-  "admin-attendance": { eyebrow: "INSTITUTION-WIDE", title: "Attendance Overview", description: "Monitor attendance by department and semester.", icon: ClipboardCheck, columns: ["Department", "Semester", "Average", "Trend"], rows: [["CSE", "Semester 3", "91%", "Up"], ["CSE", "Semester 5", "86%", "Stable"], ["CSE", "Semester 7", "82%", "Down"]], actions: ["View report", "Export overview"] },
+  "admin-attendance": { eyebrow: "INSTITUTION-WIDE", title: "Attendance Alerts", description: "Configure attendance thresholds and inspect guardian notification delivery history.", icon: ClipboardCheck, columns: ["Student", "USN", "Scope", "Attendance", "Required", "Status", "Date", "Recipient"], rows: [], actions: [] },
   "admin-academics": { eyebrow: "ACADEMIC MANAGEMENT", title: "Academic Operations", description: "Review semesters, subjects and academic progress.", icon: BookOpen, columns: ["Program", "Semester", "Subjects", "Status"], rows: [["B.Tech CSE", "Semester 3", "10", "Active"], ["B.Tech CSE", "Semester 5", "10", "Active"], ["B.Tech CSE", "Semester 7", "10", "Active"]], actions: ["Manage subjects", "Manage timetable"] },
   "admin-documents": { eyebrow: "DOCUMENT MANAGEMENT", title: "Institution Documents", description: "Govern study resources and institutional files.", icon: Archive, columns: ["Document", "Owner", "Visibility", "Status"], rows: [["Academic Calendar", "Administration", "Institution", "Published"], ["CSE Syllabus", "Faculty", "Students", "Published"], ["Placement Guidelines", "Placement Cell", "Students", "Draft"]], actions: ["Upload document", "Manage access"] },
   "admin-reports": { eyebrow: "REPORTS AND ANALYTICS", title: "Campus Analytics", description: "Institution-wide demo reports and trends.", icon: ShieldCheck, columns: ["Report", "Scope", "Period", "Status"], rows: [["Attendance Summary", "Institution", "Monthly", "Ready"], ["Academic Progress", "CSE", "Semester", "Ready"], ["Placement Readiness", "Final Year", "Monthly", "Demo"]], actions: ["Generate report", "Export report"] },
@@ -80,6 +78,11 @@ export default function WorkspacePage({ variant }: { variant: WorkspaceVariant }
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState("");
   const [retryText, setRetryText] = useState("");
+  const [attendanceThreshold, setAttendanceThreshold] = useState("75");
+  const [attendanceAlertsEnabled, setAttendanceAlertsEnabled] = useState(true);
+  const [savingAttendanceConfig, setSavingAttendanceConfig] = useState(false);
+  const [attendanceConfigMessage, setAttendanceConfigMessage] = useState("");
+  const [attendanceEmailRows, setAttendanceEmailRows] = useState<string[][]>([]);
 
   useEffect(() => {
     const api = new CampusApiService();
@@ -115,6 +118,40 @@ export default function WorkspacePage({ variant }: { variant: WorkspaceVariant }
           user.is_active ? "Active" : "Inactive",
         ]));
       }).catch((error) => setLiveError(error instanceof Error ? error.message : "Unable to load users."));
+    } else if (variant === "admin-attendance") {
+      Promise.all([
+        api.attendanceAlertConfigs(),
+        api.adminAttendanceAlerts(),
+        api.adminAttendanceEmails(),
+      ])
+        .then(([configs, alerts, emailHistory]) => {
+          const globalConfig = configs.find((item) => item.scope_key === "GLOBAL");
+          if (globalConfig) {
+            setAttendanceThreshold(String(globalConfig.required_percentage));
+            setAttendanceAlertsEnabled(globalConfig.enabled);
+          }
+          setLiveRows(alerts.map((alert) => [
+            alert.student_name,
+            alert.usn,
+            alert.scope === "overall" ? "Overall" : alert.subject_name ?? "Subject",
+            `${alert.attendance_percentage.toFixed(2)}%`,
+            `${alert.required_percentage.toFixed(2)}%`,
+            alert.cleared_at ? "Resolved" : alert.status,
+            new Date(alert.created_at).toLocaleDateString(),
+            alert.delivery_recipient ?? alert.recipient_email ?? "—",
+          ]));
+          setAttendanceEmailRows(emailHistory.map((email) => [
+            email.student_name ?? email.student_id,
+            email.usn ?? "—",
+            email.class_id,
+            email.subject_name ?? "—",
+            new Date(email.created_at).toLocaleString(),
+            email.recipient_email,
+            email.delivery_recipient ?? "—",
+            email.status,
+          ]));
+        })
+        .catch((error) => setLiveError(error instanceof Error ? error.message : "Unable to load attendance alerts."));
     } else if (variant === "documents") {
       api.documents().then((documents) => {
         setLiveRows(documents.map((document) => [
@@ -136,15 +173,82 @@ export default function WorkspacePage({ variant }: { variant: WorkspaceVariant }
           setLiveError(semesters.length === 0 ? "No semesters have been seeded yet." : "");
         })
         .catch((error) => setLiveError(error instanceof Error ? error.message : "Unable to load academics."));
+    } else if (
+      variant === "faculty-classes"
+      || variant === "faculty-students"
+      || variant === "faculty-records"
+      || variant === "faculty-profile"
+    ) {
+      Promise.all([
+        api.facultyAssignedClasses(),
+        api.facultyAssignedSubjects(),
+      ])
+        .then(async ([assignments, subjects]) => {
+          const validAssignments = assignments.filter(
+            (item): item is { subject_id: string; class_id: string } => Boolean(item.class_id),
+          );
+          const subjectById = new Map(subjects.map((subject) => [subject.id, subject]));
+          const rosters = await Promise.all(validAssignments.map(async (assignment) => ({
+            assignment,
+            students: await api.facultyClassStudents(assignment.class_id, assignment.subject_id),
+          })));
+          if (variant === "faculty-classes") {
+            setLiveRows(rosters.map(({ assignment, students }) => {
+              const subject = subjectById.get(assignment.subject_id);
+              return [
+                assignment.class_id ?? "—",
+                subject ? `${subject.code} · ${subject.name}` : "Assigned subject",
+                "Not specified",
+                String(students.length),
+              ];
+            }));
+          } else if (variant === "faculty-students") {
+            setLiveRows(rosters.flatMap(({ assignment, students }) => students.map((student) => [
+              student.name,
+              student.usn,
+              assignment.class_id ?? "—",
+              "Enrolled",
+            ])));
+          } else if (variant === "faculty-records") {
+            const records = await api.academicRecords();
+            const studentNames = new Map(
+              rosters.flatMap(({ students }) => students.map((student) => [student.id, student.name] as const)),
+            );
+            setLiveRows(records.map((record) => [
+              studentNames.get(record.student_id) ?? record.student_id,
+              subjectById.get(record.subject_id)?.name ?? record.subject_id,
+              record.record_type,
+              record.status,
+            ]));
+          } else {
+            const profile = await api.facultyProfile();
+            setLiveRows([
+              ["Name", profile.name],
+              ["Email", profile.email],
+              ["Role", profile.roles.join(", ")],
+              ["Assigned class/subjects", String(validAssignments.length)],
+            ]);
+          }
+        })
+        .catch((error) => {
+          setLiveRows([]);
+          setLiveError(error instanceof Error ? error.message : "Unable to load faculty workspace data.");
+        });
     }
   }, [variant]);
 
   const rows = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    const source = liveRows ?? config.rows;
+    const usesLiveFacultyData = [
+      "faculty-classes",
+      "faculty-students",
+      "faculty-records",
+      "faculty-profile",
+    ].includes(variant);
+    const source = liveRows ?? (usesLiveFacultyData ? [] : config.rows);
     if (!normalized) return source;
     return source.filter((row) => row.join(" ").toLowerCase().includes(normalized));
-  }, [config.rows, liveRows, query]);
+  }, [config.rows, liveRows, query, variant]);
 
   const sendMessage = async (event: FormEvent) => {
     event.preventDefault();
@@ -205,6 +309,24 @@ export default function WorkspacePage({ variant }: { variant: WorkspaceVariant }
     }
   };
 
+  const saveAttendanceConfig = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSavingAttendanceConfig(true);
+    setAttendanceConfigMessage("");
+    setLiveError("");
+    try {
+      await new CampusApiService().updateAttendanceAlertConfig({
+        required_percentage: Number(attendanceThreshold),
+        enabled: attendanceAlertsEnabled,
+      });
+      setAttendanceConfigMessage("Attendance alert settings saved.");
+    } catch (error) {
+      setLiveError(error instanceof Error ? error.message : "Unable to save attendance settings.");
+    } finally {
+      setSavingAttendanceConfig(false);
+    }
+  };
+
   const Icon = config.icon;
 
   return (
@@ -218,8 +340,13 @@ export default function WorkspacePage({ variant }: { variant: WorkspaceVariant }
         <div className="workspace-header-icon"><Icon size={24} /></div>
       </header>
 
-      <DemoDataBanner text={variant === "sheru" ? "Sheru is powered by the configured Gemini backend. Personal answers use only authenticated user data." : "Demo data — no live backend records are connected."} />
+      <DemoDataBanner text={variant === "sheru"
+        ? "Sheru is powered by the configured Gemini backend. Personal answers use only authenticated user data."
+        : variant === "admin-attendance"
+          ? "Alert history is live backend data. Email delivery remains subject to institution policy and backend delivery configuration."
+          : "Demo data — no live backend records are connected."} />
       {liveError && <ErrorPanel title="Backend data unavailable" text={liveError} />}
+      {attendanceConfigMessage && <p className="workspace-success-message" role="status">{attendanceConfigMessage}</p>}
 
       {variant === "sheru" ? (
         <section className="ai-chat-shell" aria-label="Sheru Bhai demo chat">
@@ -280,6 +407,40 @@ export default function WorkspacePage({ variant }: { variant: WorkspaceVariant }
         </section>
       ) : (
         <>
+          {variant === "admin-attendance" && (
+            <section className="workspace-table-panel attendance-admin-config">
+              <div>
+                <span>ALERT CONFIGURATION</span>
+                <h2>Institution-wide minimum attendance</h2>
+                <p>Per-subject overrides are available through the admin API.</p>
+              </div>
+              <form onSubmit={(event) => void saveAttendanceConfig(event)}>
+                <label>
+                  Required percentage
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="0.01"
+                    required
+                    value={attendanceThreshold}
+                    onChange={(event) => setAttendanceThreshold(event.target.value)}
+                  />
+                </label>
+                <label className="attendance-alert-toggle">
+                  <input
+                    type="checkbox"
+                    checked={attendanceAlertsEnabled}
+                    onChange={(event) => setAttendanceAlertsEnabled(event.target.checked)}
+                  />
+                  Enable alerts
+                </label>
+                <button type="submit" disabled={savingAttendanceConfig}>
+                  {savingAttendanceConfig ? "Saving…" : "Save settings"}
+                </button>
+              </form>
+            </section>
+          )}
           <section className="workspace-toolbar" aria-label="Workspace tools">
             <label>
               <Search size={16} />
@@ -316,6 +477,21 @@ export default function WorkspacePage({ variant }: { variant: WorkspaceVariant }
                   </tbody>
                 </table>
               </div>
+            </section>
+          )}
+          {variant === "admin-attendance" && (
+            <section className="workspace-table-panel admin-email-history-panel">
+              <div className="admin-email-history-heading">
+                <div><span>FACULTY EMAILS</span><h2>Attendance email delivery history</h2></div>
+              </div>
+              {attendanceEmailRows.length ? (
+                <div className="workspace-table-scroll">
+                  <table>
+                    <thead><tr>{["Student", "USN", "Class", "Subject", "Date", "Intended recipient", "Delivered to", "Status"].map((column) => <th key={column}>{column}</th>)}</tr></thead>
+                    <tbody>{attendanceEmailRows.map((row, index) => <tr key={`${row[0]}-${index}`}>{row.map((cell, cellIndex) => <td key={`${cell}-${cellIndex}`}>{cell}</td>)}</tr>)}</tbody>
+                  </table>
+                </div>
+              ) : <p className="attendance-empty-copy">No faculty attendance emails have been recorded.</p>}
             </section>
           )}
         </>

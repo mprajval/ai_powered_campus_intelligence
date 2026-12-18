@@ -8,6 +8,140 @@ export interface AttendanceRecord {
   remarks: string | null;
 }
 
+export interface StudentAttendanceHistoryItem {
+  id: string;
+  subject_code: string;
+  subject_name: string;
+  class_id: string;
+  session_date: string;
+  present: boolean;
+}
+
+export interface FacultyClassStudent {
+  id: string;
+  usn: string;
+  name: string;
+  email: string;
+}
+
+export interface FacultyClassAttendanceSummary extends AttendanceSummary {
+  student_id: string;
+  student_name: string;
+  usn: string;
+}
+
+export interface FacultyAttendanceSession {
+  id: string;
+  subject_id: string;
+  subject_code: string;
+  subject_name: string;
+  class_id: string;
+  session_date: string;
+  records: Array<{
+    record_id: string | null;
+    student_id: string;
+    student_name: string;
+    usn: string;
+    present: boolean | null;
+    remarks: string | null;
+  }>;
+}
+
+export interface FacultyAttendanceEmail {
+  id: string;
+  student_id: string;
+  subject_id: string;
+  class_id: string;
+  recipient_email: string;
+  delivery_recipient: string | null;
+  subject_line: string;
+  status: string;
+  attempted_at: string | null;
+  sent_at: string | null;
+  last_error: string | null;
+  created_at: string;
+  is_demo: boolean;
+  student_name?: string;
+  usn?: string;
+  subject_name?: string;
+}
+
+export interface AdminAttendanceSummary {
+  department_count: number;
+  student_count: number;
+  record_count: number;
+  present_count: number;
+  attendance_percentage: number;
+  shortage_student_count: number;
+  departments: Array<{
+    department_code: string;
+    department_name: string;
+    student_count: number;
+    record_count: number;
+    present_count: number;
+    attendance_percentage: number;
+    shortage_student_count: number;
+  }>;
+}
+
+export interface AttendanceSubjectSummary {
+  subject_id: string;
+  subject_code: string;
+  subject_name: string;
+  attended_count: number;
+  total_count: number;
+  attendance_percentage: number;
+  required_percentage: number;
+  below_threshold: boolean;
+}
+
+export interface AttendanceSummary {
+  attended_count: number;
+  total_count: number;
+  attendance_percentage: number;
+  required_percentage: number;
+  below_threshold: boolean;
+  subjects: AttendanceSubjectSummary[];
+}
+
+export interface ParentContact {
+  parent_name: string | null;
+  parent_email: string | null;
+}
+
+export interface AttendanceAlert {
+  id: string;
+  scope: "overall" | "subject";
+  subject_name: string | null;
+  attendance_percentage: number;
+  required_percentage: number;
+  status: string;
+  attempt_count: number;
+  created_at: string;
+  sent_at: string | null;
+  cleared_at: string | null;
+}
+
+export interface AdminAttendanceAlert extends AttendanceAlert {
+  student_id: string;
+  student_name: string;
+  usn: string;
+  recipient_name: string | null;
+  recipient_email: string | null;
+  delivery_recipient: string | null;
+  last_attempt_at: string | null;
+  next_retry_at: string | null;
+  last_error: string | null;
+}
+
+export interface AttendanceAlertConfig {
+  id: string;
+  scope_key: string;
+  subject_id: string | null;
+  required_percentage: number;
+  enabled: boolean;
+}
+
 export interface Announcement {
   id: string;
   title: string;
@@ -77,6 +211,52 @@ export class CampusApiService extends ApiReadyService {
     return this.request<AttendanceRecord[]>("/v1/attendance/me");
   }
 
+  attendanceSummary() {
+    return this.request<AttendanceSummary>("/v1/attendance/me/summary");
+  }
+
+  studentAttendanceHistory() {
+    return this.request<StudentAttendanceHistoryItem[]>("/v1/attendance/me/history");
+  }
+
+  studentAttendanceEmails() {
+    return this.request<FacultyAttendanceEmail[]>("/v1/attendance/emails/me");
+  }
+
+  parentContact() {
+    return this.request<ParentContact>("/v1/students/me/parent-contact");
+  }
+
+  updateParentContact(contact: ParentContact) {
+    return this.request<ParentContact>("/v1/students/me/parent-contact", {
+      method: "PUT",
+      body: JSON.stringify(contact),
+    });
+  }
+
+  attendanceAlerts() {
+    return this.request<AttendanceAlert[]>("/v1/attendance/alerts/me");
+  }
+
+  adminAttendanceAlerts() {
+    return this.request<AdminAttendanceAlert[]>("/v1/admin/attendance-alerts");
+  }
+
+  attendanceAlertConfigs() {
+    return this.request<AttendanceAlertConfig[]>("/v1/admin/attendance-alerts/config");
+  }
+
+  updateAttendanceAlertConfig(config: {
+    subject_id?: string | null;
+    required_percentage: number;
+    enabled: boolean;
+  }) {
+    return this.request<AttendanceAlertConfig>("/v1/admin/attendance-alerts/config", {
+      method: "PUT",
+      body: JSON.stringify(config),
+    });
+  }
+
   subjects() {
     return this.request<Subject[]>("/v1/academics/subjects");
   }
@@ -128,12 +308,26 @@ export class CampusApiService extends ApiReadyService {
     }>("/v1/admin/dashboard");
   }
 
+  adminAttendanceSummary() {
+    return this.request<AdminAttendanceSummary>("/v1/admin/attendance-summary");
+  }
+
+  adminAttendanceEmails() {
+    return this.request<FacultyAttendanceEmail[]>("/v1/admin/attendance-emails");
+  }
+
   adminUsers() {
     return this.request<Array<{ id: string; name: string; email: string; is_active: boolean; roles: string[] }>>("/v1/admin/users");
   }
 
   facultyProfile() {
-    return this.request<unknown>("/v1/faculty/me");
+    return this.request<{
+      id: string;
+      name: string;
+      email: string;
+      roles: string[];
+      is_active: boolean;
+    }>("/v1/faculty/me");
   }
 
   facultyDirectory() {
@@ -146,6 +340,67 @@ export class CampusApiService extends ApiReadyService {
 
   facultyAssignedSubjects() {
     return this.request<Array<{ id: string; code: string; name: string; credits: number }>>("/v1/faculty/me/subjects");
+  }
+
+  facultyClassStudents(classId: string, subjectId: string) {
+    return this.request<FacultyClassStudent[]>(
+      `/v1/faculty/classes/${encodeURIComponent(classId)}/students?subject_id=${encodeURIComponent(subjectId)}`,
+    );
+  }
+
+  facultyClassAttendanceSummary(classId: string) {
+    return this.request<FacultyClassAttendanceSummary[]>(
+      `/v1/attendance/class/${encodeURIComponent(classId)}/summary`,
+    );
+  }
+
+  facultyClassSessions(classId: string, subjectId: string) {
+    return this.request<FacultyAttendanceSession[]>(
+      `/v1/attendance/class/${encodeURIComponent(classId)}/sessions?subject_id=${encodeURIComponent(subjectId)}`,
+    );
+  }
+
+  createAttendanceSession(payload: {
+    subject_id: string;
+    class_id: string;
+    session_date: string;
+  }) {
+    return this.request<{ id: string }>("/v1/attendance/sessions", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  saveAttendanceSession(
+    sessionId: string,
+    records: Array<{ student_id: string; present: boolean; remarks?: string | null }>,
+  ) {
+    return this.request<AttendanceRecord[]>(
+      `/v1/attendance/sessions/${encodeURIComponent(sessionId)}/records`,
+      {
+        method: "PUT",
+        body: JSON.stringify(records),
+      },
+    );
+  }
+
+  sendFacultyAttendanceEmail(
+    classId: string,
+    payload: { student_id: string; subject_id: string; recipient_email: string },
+  ) {
+    return this.request<FacultyAttendanceEmail>(
+      `/v1/attendance/class/${encodeURIComponent(classId)}/emails`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    );
+  }
+
+  facultyAttendanceEmails(classId: string) {
+    return this.request<FacultyAttendanceEmail[]>(
+      `/v1/attendance/class/${encodeURIComponent(classId)}/emails`,
+    );
   }
 
   careerAssessment(answers: Array<{ career: string; points: string }>) {

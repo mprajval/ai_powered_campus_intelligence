@@ -18,6 +18,7 @@ class AttendanceSessionResponse(BaseModel):
     class_id: str
     session_date: date
     status: str
+    is_demo: bool
 
 
 class AttendanceRecordPayload(BaseModel):
@@ -33,3 +34,4 @@ class AttendanceRecordResponse(BaseModel):
     student_id: UUID
     present: bool
     remarks: str | None
+    is_demo: bool

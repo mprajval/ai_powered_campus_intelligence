@@ -1,7 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router-dom";
 import type { CampusUser, Role } from "../types/auth";
 import { AuthApiService, type BackendUserPayload } from "../services/authApi";
-import { clearTokens, getRefreshToken, setTokens } from "../services/api";
+import {
+  clearLocalLogout,
+  clearTokens,
+  hasLocalLogout,
+  markLocalLogout,
+  setAccessToken,
+  takeLegacyRefreshToken,
+} from "../services/api";
 
 interface AuthContextValue {
   user: CampusUser | null;
@@ -30,8 +38,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<CampusUser | null>(null);
   const [isRestoring, setIsRestoring] = useState(true);
   const authApi = useMemo(() => new AuthApiService(), []);
+  const navigate = useNavigate();
 
   useEffect(() => {
+    const handleUnauthorized = () => setUser(null);
+    window.addEventListener("campusiq:unauthorized", handleUnauthorized);
+
+    if (hasLocalLogout()) {
+      clearTokens();
+      setIsRestoring(false);
+      return () => window.removeEventListener("campusiq:unauthorized", handleUnauthorized);
+    }
+
     const restore = async () => {
       try {
         const payload = await authApi.me();
@@ -45,8 +63,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
     void restore();
 
-    const handleUnauthorized = () => setUser(null);
-    window.addEventListener("campusiq:unauthorized", handleUnauthorized);
     return () => window.removeEventListener("campusiq:unauthorized", handleUnauthorized);
   }, [authApi]);
 
@@ -56,27 +72,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isRestoring,
     login: async (email, password) => {
       const tokens = await authApi.login({ email, password });
-      setTokens(tokens.access_token, tokens.refresh_token);
+      clearLocalLogout();
+      setAccessToken(tokens.access_token);
       const payload = await authApi.me();
       setUser(toCampusUser(payload));
     },
     register: async (name, email, password, role) => {
       await authApi.register({ name, email, password, role });
       const tokens = await authApi.login({ email, password });
-      setTokens(tokens.access_token, tokens.refresh_token);
+      clearLocalLogout();
+      setAccessToken(tokens.access_token);
       const payload = await authApi.me();
       setUser(toCampusUser(payload));
     },
     logout: async () => {
+      let logoutWarning: string | undefined;
       try {
-        const refreshToken = getRefreshToken();
-        if (refreshToken) await authApi.logout(refreshToken);
+        await authApi.logout(takeLegacyRefreshToken() ?? undefined);
+      } catch {
+        logoutWarning =
+          "You were signed out on this device, but the server could not confirm session revocation.";
       } finally {
         clearTokens();
+        markLocalLogout();
         setUser(null);
+        navigate("/login", {
+          replace: true,
+          state: logoutWarning ? { logoutWarning } : null,
+        });
       }
     },
-  }), [authApi, isRestoring, user]);
+  }), [authApi, isRestoring, navigate, user]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

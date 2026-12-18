@@ -19,6 +19,7 @@ class SubjectResponse(BaseModel):
     name: str
     credits: int
     subject_type: str
+    is_demo: bool
 
 
 class MarkPayload(BaseModel):
@@ -42,3 +43,4 @@ class AcademicRecordResponse(BaseModel):
     subject_id: UUID
     record_type: str
     status: str
+    is_demo: bool

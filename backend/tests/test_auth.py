@@ -1,5 +1,8 @@
+import pytest
+
 from app.core.security import hash_password, verify_password
-from app.database.models import RoleName
+from app.database.models import RoleName, User
+from app.services.auth_service import role_for
 
 
 def test_password_hashing():
@@ -67,6 +70,7 @@ def test_refresh_and_logout(client):
         json={"email": "refresh@example.com", "password": "StrongPassword123!"},
     )
     refresh_token = login.json()["refresh_token"]
+    assert "httponly" in login.headers["set-cookie"].lower()
 
     refreshed = client.post(
         "/api/v1/auth/refresh",
@@ -76,7 +80,50 @@ def test_refresh_and_logout(client):
 
     logout = client.post(
         "/api/v1/auth/logout",
-        json={"refresh_token": refresh_token},
         headers={"Authorization": f"Bearer {refreshed.json()['access_token']}"},
     )
     assert logout.status_code == 204
+    assert "max-age=0" in logout.headers["set-cookie"].lower()
+
+    refresh_after_logout = client.post("/api/v1/auth/refresh")
+    assert refresh_after_logout.status_code == 401
+
+
+@pytest.mark.parametrize("role_name", list(RoleName))
+def test_logout_available_to_all_roles(client, db, role_name):
+    user = User(
+        name=f"{role_name.value} Test",
+        email=f"{role_name.value.lower()}-logout@example.com",
+        password_hash=hash_password("StrongPassword123!"),
+        roles=[role_for(db, role_name)],
+    )
+    db.add(user)
+    db.commit()
+
+    login = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": user.email,
+            "password": "StrongPassword123!",
+        },
+    )
+    assert login.status_code == 200
+
+    logout = client.post(
+        "/api/v1/auth/logout",
+        headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+    )
+    assert logout.status_code == 204
+
+
+def test_invalid_refresh_clears_refresh_cookie(client):
+    client.cookies.set(
+        "campusiq_refresh",
+        "invalid-refresh-token",
+        path="/api/v1/auth",
+    )
+
+    response = client.post("/api/v1/auth/refresh")
+
+    assert response.status_code == 401
+    assert "max-age=0" in response.headers["set-cookie"].lower()

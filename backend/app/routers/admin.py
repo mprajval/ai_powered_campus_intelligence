@@ -34,6 +34,7 @@ def public_user(user: User) -> UserResponse:
         name=user.name,
         email=user.email,
         is_active=user.is_active,
+        is_demo=user.is_demo,
         roles=[role.name.value for role in user.roles],
         created_at=user.created_at,
     )

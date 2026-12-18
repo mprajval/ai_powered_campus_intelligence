@@ -39,5 +39,6 @@ class UserResponse(BaseModel):
     name: str
     email: EmailStr
     is_active: bool
+    is_demo: bool
     roles: list[str]
     created_at: datetime

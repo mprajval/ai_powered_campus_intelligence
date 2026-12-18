@@ -37,6 +37,9 @@ class User(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
 
     roles: Mapped[list["Role"]] = relationship(
         "Role", secondary="user_roles", back_populates="users"
@@ -110,6 +113,11 @@ class StudentProfile(Base, TimestampMixin):
     semester_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("semesters.id", ondelete="SET NULL"), nullable=True
     )
+    parent_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    parent_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     user: Mapped[User] = relationship(back_populates="student_profile")
     department: Mapped["Department | None"] = relationship()
     semester: Mapped["Semester | None"] = relationship()
@@ -130,6 +138,9 @@ class FacultyProfile(Base, TimestampMixin):
     )
     employee_code: Mapped[str] = mapped_column(String(32), unique=True, index=True)
     designation: Mapped[str | None] = mapped_column(String(100))
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     user: Mapped[User] = relationship(back_populates="faculty_profile")
     department: Mapped["Department | None"] = relationship()
     subjects: Mapped[list["FacultySubject"]] = relationship(back_populates="faculty")
@@ -152,6 +163,9 @@ class Department(Base, TimestampMixin):
     id: Mapped[uuid.UUID] = uuid_pk()
     code: Mapped[str] = mapped_column(String(20), unique=True, index=True)
     name: Mapped[str] = mapped_column(String(150), unique=True)
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     subjects: Mapped[list["Subject"]] = relationship(back_populates="department")
 
 
@@ -179,6 +193,9 @@ class Subject(Base, TimestampMixin):
     semester_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("semesters.id", ondelete="RESTRICT")
     )
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     department: Mapped[Department] = relationship(back_populates="subjects")
     semester: Mapped[Semester] = relationship(back_populates="subjects")
 
@@ -193,6 +210,9 @@ class StudentSubject(Base, TimestampMixin):
     )
     subject_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), ForeignKey("subjects.id", ondelete="CASCADE")
+    )
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
     )
     student: Mapped[StudentProfile] = relationship(back_populates="subjects")
 
@@ -209,6 +229,9 @@ class FacultySubject(Base, TimestampMixin):
         UUID(as_uuid=True), ForeignKey("subjects.id", ondelete="CASCADE")
     )
     class_id: Mapped[str | None] = mapped_column(String(50), index=True)
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     faculty: Mapped[FacultyProfile] = relationship(back_populates="subjects")
     subject: Mapped["Subject"] = relationship()
 
@@ -225,6 +248,9 @@ class AcademicRecord(Base, TimestampMixin):
     )
     record_type: Mapped[str] = mapped_column(String(50), default="RESULT")
     status: Mapped[str] = mapped_column(String(30), default="DRAFT")
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     student: Mapped[StudentProfile] = relationship(back_populates="academic_records")
     marks: Mapped[list["Mark"]] = relationship(back_populates="record")
 
@@ -244,6 +270,9 @@ class Mark(Base, TimestampMixin):
     component: Mapped[str] = mapped_column(String(50))
     marks_obtained: Mapped[float] = mapped_column(Numeric(7, 2))
     maximum_marks: Mapped[float] = mapped_column(Numeric(7, 2))
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     record: Mapped[AcademicRecord] = relationship(back_populates="marks")
 
 
@@ -260,6 +289,9 @@ class AttendanceSession(Base, TimestampMixin):
     class_id: Mapped[str] = mapped_column(String(50), index=True)
     session_date: Mapped[date] = mapped_column(nullable=False)
     status: Mapped[str] = mapped_column(String(20), default="OPEN")
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     records: Mapped[list["AttendanceRecord"]] = relationship(back_populates="session")
 
 
@@ -278,6 +310,9 @@ class AttendanceRecord(Base, TimestampMixin):
     )
     present: Mapped[bool] = mapped_column(Boolean, nullable=False)
     remarks: Mapped[str | None] = mapped_column(String(255))
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     session: Mapped[AttendanceSession] = relationship(back_populates="records")
     student: Mapped[StudentProfile] = relationship(back_populates="attendance_records")
 
@@ -404,6 +439,94 @@ class Notification(Base, TimestampMixin):
     body: Mapped[str] = mapped_column(Text)
     read_at: Mapped[datetime | None] = mapped_column(nullable=True)
     user: Mapped[User] = relationship(back_populates="notifications")
+
+
+class AttendanceAlertConfig(Base, TimestampMixin):
+    __tablename__ = "attendance_alert_configs"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    scope_key: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    subject_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("subjects.id", ondelete="CASCADE"), nullable=True
+    )
+    required_percentage: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    subject: Mapped[Subject | None] = relationship()
+
+
+class AttendanceAlert(Base, TimestampMixin):
+    __tablename__ = "attendance_alerts"
+    __table_args__ = (
+        UniqueConstraint("dedupe_key", name="uq_attendance_alert_dedupe_key"),
+        CheckConstraint("attendance_percentage >= 0 AND attendance_percentage <= 100", name="ck_alert_attendance_percentage"),
+        CheckConstraint("required_percentage >= 0 AND required_percentage <= 100", name="ck_alert_required_percentage"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dedupe_key: Mapped[str] = mapped_column(String(150), nullable=False)
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("student_profiles.id", ondelete="CASCADE"), index=True
+    )
+    subject_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("subjects.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    attendance_percentage: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
+    required_percentage: Mapped[float] = mapped_column(Numeric(5, 2), nullable=False)
+    attended_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_count: Mapped[int] = mapped_column(Integer, nullable=False)
+    recipient_name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    recipient_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    delivery_recipient: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
+    status: Mapped[str] = mapped_column(String(20), default="PENDING", nullable=False, index=True)
+    attempt_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    next_retry_at: Mapped[datetime | None] = mapped_column(nullable=True, index=True)
+    last_attempt_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    cleared_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    student: Mapped[StudentProfile] = relationship()
+    subject: Mapped[Subject | None] = relationship()
+
+
+class FacultyAttendanceEmail(Base, TimestampMixin):
+    __tablename__ = "faculty_attendance_emails"
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('PENDING', 'SENDING', 'SENT', 'FAILED', 'SUPPRESSED')",
+            name="ck_faculty_attendance_email_status",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    sender_user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("student_profiles.id", ondelete="CASCADE"), index=True
+    )
+    subject_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("subjects.id", ondelete="RESTRICT"), index=True
+    )
+    class_id: Mapped[str] = mapped_column(String(50), index=True)
+    recipient_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    delivery_recipient: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    subject_line: Mapped[str] = mapped_column(String(255), nullable=False)
+    body_text: Mapped[str] = mapped_column(Text, nullable=False)
+    body_html: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="PENDING", nullable=False, index=True)
+    attempted_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_demo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
+
+    sender: Mapped[User] = relationship()
+    student: Mapped[StudentProfile] = relationship()
+    subject: Mapped[Subject] = relationship()
 
 
 class AuditLog(Base):

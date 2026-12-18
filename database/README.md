@@ -1,18 +1,25 @@
-# CampusIQ PostgreSQL Database
+# CampusIQ database
 
-The initial relational schema is created by the Alembic migration in `backend/alembic/versions/20261217_0001_initial_campusiq.py`.
-
-Required environment setting:
+The backend uses SQLite by default for local development. From the `backend`
+directory, the database file is `backend/campusiq.db`:
 
 ```text
-DATABASE_URL=postgresql+psycopg://USER:PASSWORD@localhost:5432/campusiq
+DATABASE_URL=sqlite+pysqlite:///./campusiq.db
 ```
 
-Apply:
+Create or upgrade all tables with the existing Alembic migrations:
 
 ```powershell
 cd backend
 .\.venv\Scripts\python.exe -m alembic upgrade head
 ```
 
-The schema includes users, roles, profile tables, academic tables, attendance sessions and records, documents and permissions, career assessment tables, announcements, notifications and audit logs.
+The database URL is configurable. To use PostgreSQL later, set
+`DATABASE_URL` in `backend/.env`, for example:
+
+```text
+DATABASE_URL=postgresql+psycopg://USER:PASSWORD@localhost:5432/campusiq
+```
+
+The SQLAlchemy models and migrations are shared by both database backends.
+SQLite foreign-key checks are enabled by the backend engine.

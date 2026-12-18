@@ -1,12 +1,21 @@
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.dependencies import get_current_user, require_roles
-from app.database.models import Role, RoleName, StudentProfile, User
+from app.database.models import (
+    Role,
+    RoleName,
+    StudentProfile,
+    StudentSubject,
+    User,
+)
 from app.database.session import get_db
 from app.schemas.auth import UserResponse
+from app.schemas.attendance_alerts import ParentContactResponse, ParentContactUpdate
+from app.services.attendance_alert_service import check_attendance_alerts
+from app.core.config import get_settings
 
 router = APIRouter(tags=["Profiles"])
 
@@ -17,6 +26,7 @@ def user_response(user: User) -> UserResponse:
         name=user.name,
         email=user.email,
         is_active=user.is_active,
+        is_demo=user.is_demo,
         roles=[role.name.value for role in user.roles],
         created_at=user.created_at,
     )
@@ -33,6 +43,39 @@ def students(db: Session = Depends(get_db)):
 @router.get("/students/me", response_model=UserResponse)
 def student_me(user: User = Depends(require_roles(RoleName.STUDENT))):
     return user_response(user)
+
+
+@router.get("/students/me/parent-contact", response_model=ParentContactResponse)
+def student_parent_contact(user: User = Depends(require_roles(RoleName.STUDENT))):
+    if user.student_profile is None:
+        raise HTTPException(404, "Student profile not found")
+    return {
+        "parent_name": user.student_profile.parent_name,
+        "parent_email": user.student_profile.parent_email,
+    }
+
+
+@router.put("/students/me/parent-contact", response_model=ParentContactResponse)
+def update_student_parent_contact(
+    payload: ParentContactUpdate,
+    background_tasks: BackgroundTasks,
+    user: User = Depends(require_roles(RoleName.STUDENT)),
+    db: Session = Depends(get_db),
+):
+    if not get_settings().attendance_alert_student_contact_updates_enabled:
+        raise HTTPException(403, "Students cannot update parent contact information")
+    if user.student_profile is None:
+        raise HTTPException(404, "Student profile not found")
+    user.student_profile.parent_name = payload.parent_name
+    user.student_profile.parent_email = (
+        str(payload.parent_email) if payload.parent_email is not None else None
+    )
+    db.commit()
+    background_tasks.add_task(check_attendance_alerts, {user.student_profile.id})
+    return {
+        "parent_name": user.student_profile.parent_name,
+        "parent_email": user.student_profile.parent_email,
+    }
 
 
 @router.get("/students/{student_id}", response_model=UserResponse)
@@ -101,19 +144,33 @@ def faculty_me_subjects(
 @router.get("/faculty/classes/{class_id}/students")
 def faculty_class_students(
     class_id: str,
+    subject_id: UUID | None = None,
     user: User = Depends(require_roles(RoleName.FACULTY)),
     db: Session = Depends(get_db),
 ):
     if user.faculty_profile is None:
         raise HTTPException(404, "Faculty profile not found")
-    authorized = any(
-        item.class_id == class_id
+    assignments = [
+        item
         for item in user.faculty_profile.subjects
-    )
-    if not authorized:
+        if item.class_id == class_id
+    ]
+    assigned_subject_ids = {item.subject_id for item in assignments}
+    if subject_id is not None and subject_id not in assigned_subject_ids:
+        raise HTTPException(403, "You are not authorized for this class")
+    if not assigned_subject_ids:
         raise HTTPException(403, "You are not authorized for this class")
 
-    profiles = db.scalars(select(StudentProfile)).all()
+    enrolled_subject_ids = (
+        {subject_id} if subject_id is not None else assigned_subject_ids
+    )
+    profiles = db.scalars(
+        select(StudentProfile)
+        .join(StudentSubject, StudentSubject.student_id == StudentProfile.id)
+        .where(StudentSubject.subject_id.in_(enrolled_subject_ids))
+        .distinct()
+        .order_by(StudentProfile.usn)
+    ).all()
     return [
         {
             "id": str(profile.id),

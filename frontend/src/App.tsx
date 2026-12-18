@@ -3,6 +3,7 @@ import DashboardLayout from "./layouts/DashboardLayout";
 import { RequireRole } from "./auth/RequireRole";
 import RoleDashboardPage from "./pages/RoleDashboardPage";
 import AttendancePage from "./pages/AttendancePage";
+import FacultyAttendancePage from "./pages/FacultyAttendancePage";
 import CareerHubPage from "./pages/CareerHubPage";
 import CareerAssessmentPage from "./pages/CareerAssessmentPage";
 import EngineerEvolutionPage from "./pages/EngineerEvolutionPage";
@@ -45,7 +46,7 @@ export default function App() {
           <Route element={<RequireRole roles={["FACULTY"]} />}>
             <Route path="/faculty/classes" element={<WorkspacePage variant="faculty-classes" />} />
             <Route path="/faculty/students" element={<WorkspacePage variant="faculty-students" />} />
-            <Route path="/faculty/attendance" element={<WorkspacePage variant="faculty-attendance" />} />
+            <Route path="/faculty/attendance" element={<FacultyAttendancePage />} />
             <Route path="/faculty/records" element={<WorkspacePage variant="faculty-records" />} />
             <Route path="/faculty/profile" element={<WorkspacePage variant="faculty-profile" />} />
           </Route>

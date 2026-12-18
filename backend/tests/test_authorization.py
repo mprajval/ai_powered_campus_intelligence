@@ -1,7 +1,7 @@
 from sqlalchemy import select
 
 from app.core.security import create_access_token
-from app.database.models import Role, RoleName, User
+from app.database.models import Role, RoleName, StudentSubject, User
 from app.services.auth_service import ensure_roles, register_user
 
 
@@ -76,6 +76,12 @@ def test_attendance_duplicate_is_rejected(client, db):
     )
     db.add(subject)
     db.flush()
+    db.add(
+        StudentSubject(
+            student_id=student.student_profile.id,
+            subject_id=subject.id,
+        )
+    )
     faculty.faculty_profile.subjects.append(
         __import__("app.database.models", fromlist=["FacultySubject"]).FacultySubject(
             faculty_id=faculty.faculty_profile.id,

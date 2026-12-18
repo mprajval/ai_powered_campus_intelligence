@@ -214,6 +214,27 @@ a { color: inherit; text-decoration: none; }
 
 .topbar-profile { display: flex; align-items: center; gap: 13px; }
 
+.profile-menu-wrapper { position: relative; }
+
+.profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.profile-trigger > svg { color: #a99cbb; }
+
+.profile-trigger:focus-visible,
+.profile-logout:focus-visible {
+  outline: 2px solid #d6a5ff;
+  outline-offset: 4px;
+}
+
 .notification-button {
   position: relative;
   color: #d9c9ef;
@@ -248,6 +269,61 @@ a { color: inherit; text-decoration: none; }
 .profile-details strong { font-size: 11px; }
 .profile-details span { color: #a69bbd; font-size: 9px; margin-top: 3px; }
 .topbar-profile > svg { color: #a99cbb; }
+
+.profile-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 25;
+  width: min(260px, calc(100vw - 28px));
+  padding: 9px;
+  border: 1px solid rgba(188, 137, 255, .25);
+  border-radius: 14px;
+  background: #171126;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, .42);
+}
+
+.profile-dropdown-account {
+  display: grid;
+  gap: 4px;
+  padding: 9px 10px 12px;
+  border-bottom: 1px solid rgba(188, 137, 255, .15);
+}
+
+.profile-dropdown-account strong {
+  overflow: hidden;
+  color: #f5edff;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-dropdown-account span {
+  overflow: hidden;
+  color: #a99bb9;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-logout {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  margin-top: 7px;
+  padding: 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #f0d7ff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+}
+
+.profile-logout:hover { background: rgba(165, 92, 220, .16); }
 .mobile-menu { display: none; }
 
 /* PAGE */
@@ -1103,6 +1179,470 @@ a { color: inherit; text-decoration: none; }
   color: #c080ff;
 }
 
+.attendance-data-panel,
+.attendance-contact-panel,
+.attendance-alert-panel {
+  padding: 18px;
+}
+
+.attendance-record-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.attendance-record-row,
+.attendance-alert-row {
+  display: grid;
+  grid-template-columns: minmax(160px,1fr) minmax(130px,.7fr) 90px minmax(130px,.7fr);
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid rgba(177,119,255,.14);
+  border-radius: 11px;
+  background: rgba(255,255,255,.025);
+}
+
+.attendance-record-row > div:first-child,
+.attendance-alert-row > div {
+  display: grid;
+  gap: 4px;
+}
+
+.attendance-record-row strong,
+.attendance-alert-row strong {
+  color: #f0e9fa;
+  font-size: 12px;
+}
+
+.attendance-record-row span,
+.attendance-alert-row span,
+.attendance-record-count,
+.attendance-record-threshold {
+  color: #a99cbb;
+  font-size: 10px;
+}
+
+.attendance-record-percent {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.attendance-record-percent.safe { color: #6de0ad; }
+.attendance-record-percent.at-risk { color: #ff91bd; }
+
+.attendance-contact-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.attendance-contact-form label {
+  display: grid;
+  gap: 7px;
+  color: #c4b5d8;
+  font-size: 10px;
+}
+
+.attendance-contact-form input {
+  min-width: 0;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid rgba(177,119,255,.24);
+  border-radius: 9px;
+  outline: none;
+  color: #f5efff;
+  background: rgba(9,12,23,.55);
+  font: inherit;
+}
+
+.attendance-contact-form input:focus {
+  border-color: #b976ff;
+  box-shadow: 0 0 0 2px rgba(185,118,255,.12);
+}
+
+.attendance-contact-form button {
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgba(187,118,255,.5);
+  border-radius: 9px;
+  color: #fff;
+  background: linear-gradient(115deg,rgba(128,54,230,.75),rgba(128,54,230,.42));
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.attendance-contact-form button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.attendance-contact-panel .section-heading > svg {
+  color: #d7b2ff;
+}
+
+.attendance-contact-note,
+.attendance-empty-copy {
+  margin: 12px 0 0;
+  color: #a99cbb;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.attendance-contact-success {
+  margin: 0;
+  padding: 10px 13px;
+  border: 1px solid rgba(109,224,173,.35);
+  border-radius: 10px;
+  color: #a5f0c9;
+  background: rgba(54,192,132,.1);
+  font-size: 11px;
+}
+
+.attendance-alert-row {
+  grid-template-columns: minmax(0,1fr) auto;
+}
+
+.attendance-alert-status {
+  justify-self: end;
+  padding: 5px 8px;
+  border-radius: 20px;
+  color: #d6c9e6 !important;
+  background: rgba(255,255,255,.07);
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.attendance-alert-status.sent { color: #6de0ad !important; background: rgba(54,192,132,.12); }
+.attendance-alert-status.failed { color: #ff91bd !important; background: rgba(237,93,154,.12); }
+.attendance-alert-status.pending { color: #ffd3a2 !important; background: rgba(255,183,104,.12); }
+.attendance-alert-status.suppressed { color: #c8b7e0 !important; background: rgba(167,139,250,.12); }
+
+.attendance-chart-grid,
+.faculty-attendance-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 12px;
+}
+
+.attendance-chart-grid {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+
+.attendance-chart-panel {
+  min-width: 0;
+  padding: 18px;
+}
+
+.attendance-chart-panel .attendance-chart {
+  min-width: 0;
+}
+
+.attendance-email-history {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid rgba(177,119,255,.14);
+}
+
+.attendance-email-history h4 {
+  margin: 0;
+  color: #d7c8e8;
+  font-size: 11px;
+}
+
+.admin-email-history-panel .admin-email-history-heading {
+  padding: 17px 18px 12px;
+}
+
+.admin-email-history-heading span {
+  color: #c080ff;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .8px;
+}
+
+.admin-email-history-heading h2 {
+  margin: 5px 0 0;
+  color: #f0e9fa;
+  font-size: 15px;
+}
+
+.admin-email-history-panel > .attendance-empty-copy {
+  padding: 0 18px 18px;
+}
+
+.admin-attendance-summary {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-attendance-kpis {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 10px;
+}
+
+.admin-attendance-kpis > div {
+  display: grid;
+  gap: 6px;
+  padding: 11px;
+  border: 1px solid rgba(177,119,255,.14);
+  border-radius: 9px;
+  background: rgba(255,255,255,.025);
+}
+
+.admin-attendance-kpis span {
+  color: #a99cbb;
+  font-size: 9px;
+}
+
+.admin-attendance-kpis strong {
+  color: #f0e9fa;
+  font: 700 19px 'Outfit',sans-serif;
+}
+
+.admin-department-chart {
+  width: 100%;
+}
+
+.faculty-attendance-page {
+  display: grid;
+  gap: 16px;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.faculty-attendance-toolbar {
+  display: grid;
+  grid-template-columns: minmax(240px,1fr) minmax(170px,.55fr) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 15px;
+  border: 1px solid rgba(190,143,255,.15);
+  border-radius: 14px;
+  background: rgba(23,20,44,.82);
+}
+
+.faculty-attendance-toolbar label {
+  display: grid;
+  gap: 7px;
+  color: #c4b5d8;
+  font-size: 10px;
+}
+
+.faculty-attendance-toolbar select,
+.faculty-attendance-toolbar input,
+.faculty-email-form input {
+  min-width: 0;
+  height: 39px;
+  padding: 0 10px;
+  border: 1px solid rgba(177,119,255,.24);
+  border-radius: 8px;
+  outline: none;
+  color: #f5efff;
+  background: rgba(9,12,23,.72);
+  font: inherit;
+  font-size: 11px;
+}
+
+.faculty-attendance-toolbar select:focus,
+.faculty-attendance-toolbar input:focus,
+.faculty-email-form input:focus {
+  border-color: #b976ff;
+  box-shadow: 0 0 0 2px rgba(185,118,255,.12);
+}
+
+.faculty-save-attendance,
+.faculty-email-form button {
+  min-height: 39px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid rgba(187,118,255,.5);
+  border-radius: 8px;
+  color: #fff;
+  background: linear-gradient(115deg,rgba(128,54,230,.75),rgba(128,54,230,.42));
+  font: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.faculty-save-attendance:disabled,
+.faculty-email-form button:disabled {
+  opacity: .58;
+  cursor: wait;
+}
+
+.faculty-roster-panel {
+  padding: 18px;
+}
+
+.faculty-roster-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 15px;
+}
+
+.faculty-roster-row {
+  display: grid;
+  grid-template-columns: minmax(145px,1fr) auto minmax(245px,1.3fr) auto;
+  align-items: center;
+  gap: 11px;
+  padding: 11px;
+  border: 1px solid rgba(177,119,255,.14);
+  border-radius: 10px;
+  background: rgba(255,255,255,.025);
+}
+
+.faculty-roster-student {
+  display: grid;
+  gap: 4px;
+}
+
+.faculty-roster-student strong {
+  color: #f0e9fa;
+  font-size: 11px;
+}
+
+.faculty-roster-student span {
+  color: #a99cbb;
+  font-size: 9px;
+}
+
+.faculty-mark-controls {
+  display: flex;
+  gap: 5px;
+}
+
+.faculty-mark-controls button {
+  min-height: 31px;
+  padding: 0 8px;
+  border: 1px solid rgba(177,119,255,.2);
+  border-radius: 7px;
+  color: #bdb1cc;
+  background: rgba(255,255,255,.025);
+  font-size: 9px;
+  cursor: pointer;
+}
+
+.faculty-mark-controls button.selected.present {
+  border-color: rgba(98,214,168,.55);
+  color: #8ce8bf;
+  background: rgba(54,192,132,.12);
+}
+
+.faculty-mark-controls button.selected.absent {
+  border-color: rgba(244,127,165,.55);
+  color: #ff9fbd;
+  background: rgba(237,93,154,.12);
+}
+
+.faculty-email-form {
+  display: grid;
+  grid-template-columns: minmax(130px,1fr) auto;
+  gap: 6px;
+}
+
+.faculty-email-form input {
+  height: 34px;
+}
+
+.faculty-email-form button {
+  min-height: 34px;
+  padding: 0 9px;
+}
+
+.attendance-admin-config {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px;
+}
+
+.attendance-admin-config > div > span {
+  color: #c080ff;
+  font-size: 9px;
+  letter-spacing: .8px;
+  font-weight: 700;
+}
+
+.attendance-admin-config h2 {
+  margin: 5px 0;
+  color: #f0e9fa;
+  font-size: 15px;
+}
+
+.attendance-admin-config p {
+  margin: 0;
+  color: #a99cbb;
+  font-size: 10px;
+}
+
+.attendance-admin-config form {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+
+.attendance-admin-config form label {
+  display: grid;
+  gap: 5px;
+  color: #c4b5d8;
+  font-size: 10px;
+}
+
+.attendance-admin-config input[type="number"] {
+  width: 120px;
+  height: 36px;
+  padding: 0 9px;
+  border: 1px solid rgba(177,119,255,.24);
+  border-radius: 8px;
+  color: #f5efff;
+  background: rgba(9,12,23,.55);
+}
+
+.attendance-admin-config .attendance-alert-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  white-space: nowrap;
+}
+
+.attendance-admin-config button {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid rgba(187,118,255,.5);
+  border-radius: 8px;
+  color: #fff;
+  background: rgba(128,54,230,.5);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.attendance-admin-config button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.workspace-success-message {
+  margin: 0;
+  color: #a5f0c9;
+  font-size: 11px;
+}
+
 .attendance-storage-warning {
   margin: 0;
   padding: 10px 13px;
@@ -1514,11 +2054,33 @@ a { color: inherit; text-decoration: none; }
 
 @media(max-width:900px) {
   .attendance-summary-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .attendance-chart-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .attendance-trend-panel { grid-column: 1 / -1; }
+  .faculty-roster-row { grid-template-columns: minmax(130px,1fr) auto; }
+  .faculty-email-form { grid-column: 1 / -1; }
 }
 
 @media(max-width:720px) {
   .attendance-page { gap: 12px; }
+  .faculty-attendance-page { gap: 12px; }
+  .faculty-attendance-toolbar { grid-template-columns: 1fr; }
+  .faculty-save-attendance { justify-self: start; }
+  .attendance-chart-grid,
+  .faculty-attendance-chart-grid { grid-template-columns: 1fr; }
+  .attendance-trend-panel { grid-column: auto; }
+  .faculty-roster-row { grid-template-columns: 1fr; }
+  .faculty-mark-controls { grid-column: 1; }
+  .faculty-email-form { grid-column: 1; grid-template-columns: 1fr; }
+  .faculty-roster-row .attendance-alert-status { justify-self: start; }
   .attendance-page-header h1 { font-size: 24px; }
+  .attendance-admin-config { align-items: flex-start; flex-direction: column; }
+  .attendance-admin-config form { flex-wrap: wrap; }
+  .attendance-contact-form { grid-template-columns: 1fr; }
+  .attendance-contact-form button { justify-self: start; }
+  .attendance-record-row { grid-template-columns: minmax(0,1fr) auto; }
+  .attendance-record-count { grid-column: 1; }
+  .attendance-record-threshold { grid-column: 2; grid-row: 2; text-align: right; }
+  .attendance-record-percent { grid-column: 2; grid-row: 1; text-align: right; }
   .semester-selector { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .semester-option { min-height: 55px; }
   .attendance-chart-panel .section-heading { align-items: flex-start; }
@@ -1536,6 +2098,9 @@ a { color: inherit; text-decoration: none; }
   .attendance-page-header { align-items: flex-start; }
   .attendance-page-header h1 { font-size: 21px; }
   .attendance-header-icon { width: 40px; height: 40px; }
+  .attendance-data-panel,
+  .attendance-contact-panel,
+  .attendance-alert-panel { padding: 14px; }
   .attendance-summary-card { min-height: 74px; gap: 8px; padding: 10px; }
   .attendance-summary-icon { width: 33px; height: 33px; }
   .attendance-summary-card p { font-size: 9px; }

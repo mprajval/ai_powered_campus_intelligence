@@ -1,17 +1,39 @@
-import {
-  Search,
-  Bell,
-  Command,
-  Menu,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bell, ChevronDown, Command, LogOut, Menu, Search } from "lucide-react";
 import { useAuth } from "../../auth/AuthContext";
 
 export default function Topbar() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const [profileOpen, setProfileOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
 
   const onMenuClick = () => {
     document.querySelector(".sidebar")?.classList.toggle("mobile-open");
   };
+
+  useEffect(() => {
+    if (!profileOpen) return;
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!profileMenuRef.current?.contains(event.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setProfileOpen(false);
+        profileButtonRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [profileOpen]);
 
   return (
     <header className="topbar">
@@ -40,14 +62,47 @@ export default function Topbar() {
 
         <div className="profile-separator" />
 
-        <div className="profile-avatar">{user?.name.charAt(0).toUpperCase()}</div>
+        <div className="profile-menu-wrapper" ref={profileMenuRef}>
+          <button
+            ref={profileButtonRef}
+            className="profile-trigger"
+            type="button"
+            aria-label="Open profile menu"
+            aria-expanded={profileOpen}
+            aria-controls="profile-dropdown"
+            onClick={() => setProfileOpen((open) => !open)}
+          >
+            <span className="profile-avatar">{user?.name.charAt(0).toUpperCase()}</span>
 
-        <div className="profile-details">
-          <strong>{user?.name}</strong>
-          <span>{user?.department} · {user?.details}</span>
+            <span className="profile-details">
+              <strong>{user?.name}</strong>
+              <span>{user?.department} · {user?.details}</span>
+            </span>
+
+            <span className="topbar-role">{user?.role}</span>
+            <ChevronDown size={16} aria-hidden="true" />
+          </button>
+
+          {profileOpen && (
+            <div className="profile-dropdown" id="profile-dropdown">
+              <div className="profile-dropdown-account">
+                <strong>{user?.name}</strong>
+                <span>{user?.email}</span>
+              </div>
+              <button
+                className="profile-logout"
+                type="button"
+                onClick={() => {
+                  setProfileOpen(false);
+                  void logout();
+                }}
+              >
+                <LogOut size={17} />
+                <span>Log out</span>
+              </button>
+            </div>
+          )}
         </div>
-
-        <span className="topbar-role">{user?.role}</span>
       </div>
     </header>
   );

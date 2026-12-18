@@ -14,6 +14,10 @@ export default function LoginPage() {
   const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const locationState = location.state as {
+    from?: string;
+    logoutWarning?: string;
+  } | null;
 
   useEffect(() => {
     if (isAuthenticated) navigate("/dashboard", { replace: true });
@@ -29,7 +33,7 @@ export default function LoginPage() {
       } else {
         await login(email, password);
       }
-    const from = (location.state as { from?: string } | null)?.from;
+    const from = locationState?.from;
     navigate(from && from !== "/login" ? from : "/dashboard", { replace: true });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Unable to sign in.");
@@ -54,6 +58,9 @@ export default function LoginPage() {
             <button type="button" className={mode === "login" ? "active" : ""} onClick={() => setMode("login")}>Login</button>
             <button type="button" className={mode === "register" ? "active" : ""} onClick={() => setMode("register")}>Register</button>
           </div>
+          {locationState?.logoutWarning && (
+            <p className="login-error" role="status">{locationState.logoutWarning}</p>
+          )}
           {mode === "register" && (
             <>
               <label>Name<input value={name} onChange={(event) => setName(event.target.value)} required minLength={2} /></label>
